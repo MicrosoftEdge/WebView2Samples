@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "ScenarioClusterEnvironment.h"
 
 #include <sstream>
@@ -585,3 +586,4 @@ void ScenarioClusterEnvironment::PromptAndGetOptions()
     std::wstring clusterName = input.empty() ? kDefaultClusterName : input;
     ShowPinnedClusterOptions(clusterName, m_appWindow->GetMainWindow());
 }
+#endif

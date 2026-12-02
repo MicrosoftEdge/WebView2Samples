@@ -17,16 +17,62 @@
 
 using namespace Microsoft::WRL;
 
+static std::wstring FormatDiagnosticJson(const std::wstring& json)
+{
+    std::wstringstream pretty;
+    int indent = 0;
+    bool inString = false;
+    bool escaped = false;
+    for (wchar_t ch : json)
+    {
+        if (ch == L'"' && !escaped)
+            inString = !inString;
+        if (inString)
+        {
+            pretty << ch;
+            escaped = !escaped && ch == L'\\';
+            continue;
+        }
+        escaped = false;
+        if (ch == L'{' || ch == L'[')
+        {
+            pretty << ch << L"\r\n";
+            indent += 2;
+            for (int i = 0; i < indent; ++i)
+                pretty << L' ';
+        }
+        else if (ch == L'}' || ch == L']')
+        {
+            pretty << L"\r\n";
+            indent -= 2;
+            for (int i = 0; i < indent; ++i)
+                pretty << L' ';
+            pretty << ch;
+        }
+        else if (ch == L',')
+        {
+            pretty << ch << L"\r\n";
+            for (int i = 0; i < indent; ++i)
+                pretty << L' ';
+        }
+        else
+        {
+            pretty << ch;
+        }
+    }
+    return pretty.str();
+}
+
 ScenarioDiagnosticMonitor::ScenarioDiagnosticMonitor(AppWindow* appWindow)
     : m_appWindow(appWindow)
 {
-    wil::com_ptr<ICoreWebView2ExperimentalEnvironment16> env16;
+    wil::com_ptr<ICoreWebView2Environment16> env16;
     HRESULT hr = m_appWindow->GetWebViewEnvironment()->QueryInterface(IID_PPV_ARGS(&env16));
     if (FAILED(hr) || !env16)
     {
         MessageBox(
             m_appWindow->GetMainWindow(),
-            L"ICoreWebView2ExperimentalEnvironment16 not available. "
+            L"ICoreWebView2Environment16 not available. "
             L"The Diagnostic API requires a newer WebView2 Runtime.",
             L"Diagnostic Monitor", MB_OK);
         return;
@@ -98,112 +144,50 @@ void ScenarioDiagnosticMonitor::CreateMonitorWithDialog()
     }
 
     //! [CreateDiagnosticMonitor]
-    // Create the monitor.
-    wil::com_ptr<ICoreWebView2ExperimentalDiagnosticMonitor> monitor;
-    HRESULT hr = m_environment16->CreateDiagnosticMonitor(&monitor);
-    if (FAILED(hr))
-    {
-        std::wstringstream ss;
-        ss << L"CreateDiagnosticMonitor failed: 0x" << std::hex << hr;
-        MessageBox(
-            m_appWindow->GetMainWindow(), ss.str().c_str(), L"Diagnostic Monitor",
-            MB_OK | MB_ICONERROR);
-        return;
-    }
+    // Create the monitor and apply the filter for the NETWORK_REQUEST category.
+    wil::com_ptr<ICoreWebView2DiagnosticMonitor> monitor;
+    CHECK_FAILURE(m_environment16->CreateDiagnosticMonitor(&monitor));
 
-    // Set filter for NETWORK_REQUEST category.
-    hr = monitor->SetDiagnosticFilter(
+    HRESULT hr = monitor->SetDiagnosticFilter(
         COREWEBVIEW2_DIAGNOSTIC_CATEGORY_NETWORK_REQUEST,
-        jsonFilter.empty() ? L"" : jsonFilter.c_str());
+        jsonFilter.empty() ? L"{}" : jsonFilter.c_str());
     if (FAILED(hr))
     {
-        std::wstringstream ss;
-        ss << L"SetDiagnosticFilter failed: 0x" << std::hex << hr;
-        MessageBox(
-            m_appWindow->GetMainWindow(), ss.str().c_str(), L"Diagnostic Monitor",
-            MB_OK | MB_ICONERROR);
+        ShowFailure(hr, L"SetDiagnosticFilter failed");
         return;
     }
 
-    // Register the event handler. Capture the monitor name for logging.
+    // Subscribe to DiagnosticReceived to inspect event metadata and JSON details.
     std::wstring capturedName = monitorName;
     EventRegistrationToken token;
     CHECK_FAILURE(monitor->add_DiagnosticReceived(
-        Callback<ICoreWebView2ExperimentalDiagnosticReceivedEventHandler>(
+        Callback<ICoreWebView2DiagnosticReceivedEventHandler>(
             [this, capturedName](
-                ICoreWebView2ExperimentalDiagnosticMonitor* sender,
-                ICoreWebView2ExperimentalDiagnosticReceivedEventArgs* args) -> HRESULT
+                ICoreWebView2DiagnosticMonitor* sender,
+                ICoreWebView2DiagnosticReceivedEventArgs* args) -> HRESULT
             {
+                // Read the diagnostic event metadata and JSON payload from the event args.
                 COREWEBVIEW2_DIAGNOSTIC_CATEGORY category;
                 CHECK_FAILURE(args->get_Category(&category));
-
                 COREWEBVIEW2_DIAGNOSTIC_SCOPE scope;
                 CHECK_FAILURE(args->get_Scope(&scope));
-
                 INT64 timestamp = 0;
                 CHECK_FAILURE(args->get_Timestamp(&timestamp));
-
                 wil::unique_cotaskmem_string detailsJson;
                 CHECK_FAILURE(args->get_DetailsAsJson(&detailsJson));
 
+                // Format and display the diagnostic event summary without blocking
+                // the DiagnosticReceived event handler thread.
                 m_totalEventCount++;
-
-                // Pretty-print the JSON details for readability.
-                std::wstring json = detailsJson.get();
-                std::wstringstream pretty;
-                int indent = 0;
-                bool inString = false;
-                wchar_t prevCh = 0;
-                for (wchar_t ch : json)
-                {
-                    if (ch == L'"' && prevCh != L'\\')
-                        inString = !inString;
-                    if (inString)
-                    {
-                        pretty << ch;
-                        prevCh = ch;
-                        continue;
-                    }
-                    if (ch == L'{' || ch == L'[')
-                    {
-                        pretty << ch << L"\r\n";
-                        indent += 2;
-                        for (int i = 0; i < indent; ++i)
-                            pretty << L' ';
-                    }
-                    else if (ch == L'}' || ch == L']')
-                    {
-                        pretty << L"\r\n";
-                        indent -= 2;
-                        for (int i = 0; i < indent; ++i)
-                            pretty << L' ';
-                        pretty << ch;
-                    }
-                    else if (ch == L',')
-                    {
-                        pretty << ch << L"\r\n";
-                        for (int i = 0; i < indent; ++i)
-                            pretty << L' ';
-                    }
-                    else
-                    {
-                        pretty << ch;
-                    }
-                    prevCh = ch;
-                }
-
                 std::wstringstream ss;
                 ss << L"Event #" << m_totalEventCount << L"\r\n"
                    << L"Category: " << static_cast<int>(category) << L"  Scope: "
                    << static_cast<int>(scope) << L"  Timestamp (ms since UNIX epoch): "
                    << timestamp << L"\r\n\r\n"
                    << L"Details:\r\n"
-                   << pretty.str();
+                   << FormatDiagnosticJson(detailsJson.get());
 
-                MessageBox(
-                    m_appWindow->GetMainWindow(), ss.str().c_str(), capturedName.c_str(),
-                    MB_OK | MB_ICONINFORMATION);
-
+                m_appWindow->AsyncMessageBox(ss.str(), capturedName);
                 return S_OK;
             })
             .Get(),

@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "ScenarioSensitivityLabel.h"
 
 #include "AppWindow.h"
@@ -388,3 +389,4 @@ std::wstring ScenarioSensitivityLabel::GenerateLabelInfoString(
 
     return result;
 }
+#endif

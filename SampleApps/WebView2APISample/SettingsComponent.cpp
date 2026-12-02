@@ -444,11 +444,13 @@ bool SettingsComponent::HandleWindowMessage(
             ChangeBlockedSites();
             return true;
         }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         case ID_CUSTOM_DATA_PARTITION:
         {
             SetCustomDataPartitionId();
             return true;
         }
+#endif
         case ID_SETTINGS_SETUSERAGENT:
         {
             CHECK_FEATURE_RETURN(m_settings2);
@@ -601,10 +603,12 @@ bool SettingsComponent::HandleWindowMessage(
                             wil::com_ptr<ICoreWebView2ContextMenuTarget> target;
                             CHECK_FAILURE(args->get_ContextMenuTarget(&target));
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
                             if (TryShowSpellCheckContextMenu(args, items, target))
                             {
                                 return S_OK;
                             }
+#endif
 
                             COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND targetKind;
                             CHECK_FAILURE(target->get_Kind(&targetKind));
@@ -1333,12 +1337,14 @@ bool SettingsComponent::HandleWindowMessage(
         case IDM_TRACKING_PREVENTION_LEVEL_STRICT:
             SetTrackingPreventionLevel(COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT);
             return true;
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         case IDM_ENHANCED_SECURITY_MODE_STATE_DISABLED:
             SetEnhancedSecurityModeState(COREWEBVIEW2_ENHANCED_SECURITY_MODE_STATE_DISABLED);
             return true;
         case IDM_ENHANCED_SECURITY_MODE_STATE_ENABLED:
             SetEnhancedSecurityModeState(COREWEBVIEW2_ENHANCED_SECURITY_MODE_STATE_ENABLED);
             return true;
+#endif
         case ID_SETTINGS_NON_CLIENT_REGION_SUPPORT_ENABLED:
         {
             //![ToggleNonClientRegionSupportEnabled]
@@ -1519,6 +1525,7 @@ bool SettingsComponent::ShouldBlockUri(PWSTR uri)
     return false;
 }
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 void SettingsComponent::SetCustomDataPartitionId()
 {
     //! [CustomDataPartitionId]
@@ -1541,6 +1548,7 @@ void SettingsComponent::SetCustomDataPartitionId()
     }
     //! [CustomDataPartitionId]
 }
+#endif
 
 // Decide whether a website should have script disabled.  Since we're only using this
 // for sample code and we don't actually want to break any websites, just return false.
@@ -1856,6 +1864,7 @@ void SettingsComponent::SetTrackingPreventionLevel(COREWEBVIEW2_TRACKING_PREVENT
 }
 //! [SetTrackingPreventionLevel]
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 //! [SetEnhancedSecurityModeState]
 void SettingsComponent::SetEnhancedSecurityModeState(
     COREWEBVIEW2_ENHANCED_SECURITY_MODE_STATE value)
@@ -2005,6 +2014,8 @@ bool SettingsComponent::TryShowSpellCheckContextMenu(
 }
 
 //! [SpellCheckSuggestions]
+
+#endif
 
 INT32 SettingsComponent::ShowCustomContextMenu(
     HMENU hPopupMenu, wil::com_ptr<ICoreWebView2ContextMenuRequestedEventArgs> args)

@@ -56,7 +56,9 @@ BEGIN
         MENUITEM "Get Browser Version Before Creation",         IDM_GET_BROWSER_VERSION_BEFORE_CREATION
         MENUITEM "Get User Data Folder",                        IDM_GET_USER_DATA_FOLDER
         MENUITEM "Get Failure Report Folder",                   IDM_GET_FAILURE_REPORT_FOLDER
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         MENUITEM "Update WebView2 Runtime",                     IDM_UPDATE_RUNTIME
+#endif
         MENUITEM "E&xit",                                       IDM_EXIT
     END
     POPUP "&Script"
@@ -96,11 +98,13 @@ BEGIN
         MENUITEM "Toggle exclusive user data folder access",   IDM_TOGGLE_EXCLUSIVE_USER_DATA_FOLDER_ACCESS
         MENUITEM "Toggle Custom Crash Reporting"       IDM_TOGGLE_CUSTOM_CRASH_REPORTING
         MENUITEM "Toggle Tracking Prevention Disabled",   IDM_TOGGLE_TRACKING_PREVENTION
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         POPUP "Shared Cluster Environment"
         BEGIN
             MENUITEM "Create or Join Cluster", IDM_SCENARIO_CLUSTER_ENVIRONMENT
             MENUITEM "Get Cluster Options",    IDM_SCENARIO_CLUSTER_ENVIRONMENT_GET_OPTIONS
         END
+#endif
         MENUITEM "Close WebView",                              IDM_CLOSE_WEBVIEW
         MENUITEM "Close WebView and Delete User Data Folder", IDM_CLOSE_WEBVIEW_CLEANUP
         MENUITEM SEPARATOR
@@ -129,7 +133,9 @@ BEGIN
     POPUP "S&ettings"
     BEGIN
         MENUITEM "Blocked Domains",             ID_BLOCKEDSITES
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         MENUITEM "Set Custom Data Partition Id",   ID_CUSTOM_DATA_PARTITION
+#endif
         MENUITEM "Set User Agent", ID_SETTINGS_SETUSERAGENT
         MENUITEM "Toggle Allow External Drop",    ID_TOGGLE_ALLOW_EXTERNAL_DROP
         MENUITEM "Toggle Block Images",         ID_SETTINGS_BLOCKALLIMAGES
@@ -177,11 +183,13 @@ BEGIN
             MENUITEM "Balanced", IDM_TRACKING_PREVENTION_LEVEL_BALANCED
             MENUITEM "Strict", IDM_TRACKING_PREVENTION_LEVEL_STRICT
         END
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         POPUP "Enhanced Security Mode State"
         BEGIN
             MENUITEM "Disabled", IDM_ENHANCED_SECURITY_MODE_STATE_DISABLED
             MENUITEM "Enabled", IDM_ENHANCED_SECURITY_MODE_STATE_ENABLED
         END
+#endif
         MENUITEM "Toggle Non-Client Region Support", ID_SETTINGS_NON_CLIENT_REGION_SUPPORT_ENABLED
     END
     POPUP "&View"
@@ -265,7 +273,9 @@ BEGIN
             MENUITEM "Cookies",                 IDM_SCENARIO_CLEAR_BROWSING_DATA_COOKIES
             MENUITEM "Disk Cache",              IDM_SCENARIO_CLEAR_BROWSING_DATA_DISK_CACHE
             MENUITEM "Download History",        IDM_SCENARIO_CLEAR_BROWSING_DATA_DOWNLOAD_HISTORY
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
             MENUITEM "Custom Data Partition",   IDM_SCENARIO_CLEAR_CUSTOM_DATA_PARTITION
+#endif
         END
         POPUP "Client Certificate Requested"
         BEGIN
@@ -285,7 +295,9 @@ BEGIN
             MENUITEM "Service worker WebResourceRequested",   IDM_SCENARIO_SERVICE_WORKER_WRR
             MENUITEM "Shared worker WebResourceRequested",   IDM_SCENARIO_SHARED_WORKER
         END
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         MENUITEM "WebRTC UDP Port Configuration", IDM_SCENARIO_WEBRTC_UDP_PORT_CONFIGURATION
+#endif
         POPUP "Custom Download Experience"
         BEGIN
             MENUITEM "Use Deferred Download Dialog",  IDM_SCENARIO_USE_DEFERRED_DOWNLOAD
@@ -318,7 +330,9 @@ BEGIN
         MENUITEM "Virtual Host Mapping For Pop Up Window",        IDM_SCENARIO_VIRTUAL_HOST_MAPPING_POP_UP_WINDOW
         MENUITEM "Web Messaging",               IDM_SCENARIO_POST_WEB_MESSAGE
         MENUITEM "WebView Event Monitor",       IDM_SCENARIO_WEB_VIEW_EVENT_MONITOR
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         MENUITEM "WebView Window Controls Overlay",       IDM_SCENARIO_WINDOW_CONTROLS_OVERLAY
+#endif
 
         MENUITEM "Dropped file path",           IDM_SCENARIO_DROPPED_FILE_PATH
         POPUP "Diagnostic Monitor"
@@ -332,7 +346,9 @@ BEGIN
           MENUITEM "Programmatic Save As", IDM_SCENARIO_SAVE_AS_PROGRAMMATIC
         END
         MENUITEM "Accelerator Key Pressed", IDM_SCENARIO_ACCELERATOR_KEY_PRESSED
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         MENUITEM "Throttling Control",           IDM_SCENARIO_THROTTLING_CONTROL
+#endif
         MENUITEM "Screen Capture", IDM_SCENARIO_SCREEN_CAPTURE
         MENUITEM "File Type Policy", IDM_SCENARIO_FILE_TYPE_POLICY
         POPUP "Service Worker"
@@ -366,6 +382,7 @@ BEGIN
           MENUITEM "Toggle Suppress Default Find Dialog", IDC_SUPPRESS_DEFAULT_FIND_DIALOG
           MENUITEM "Toggle Should Match Word", IDC_SHOULD_MATCH_WHOLE_WORD
         END
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         POPUP "Origin Configuration for Features" 
         BEGIN
           MENUITEM "Set Feature Settings For Origins", IDM_SCENARIO_SET_ORIGIN_FEATURES
@@ -378,6 +395,7 @@ BEGIN
             MENUITEM "Start Sensitivity Label Test", IDM_SCENARIO_SENSITIVITY_LABEL_START_TEST
             MENUITEM "Toggle Event Listener On/Off", IDM_SCENARIO_SENSITIVITY_LABEL_TOGGLE_EVENTS
         END
+#endif
     END
     POPUP "&Audio"
     BEGIN

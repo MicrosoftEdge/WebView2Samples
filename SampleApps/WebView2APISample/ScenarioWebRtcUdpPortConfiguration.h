@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "AppWindow.h"
 #include "ComponentBase.h"
 
@@ -20,3 +21,4 @@ private:
     EventRegistrationToken m_contentLoadingToken = {};
     std::wstring m_sampleUri;
 };
+#endif

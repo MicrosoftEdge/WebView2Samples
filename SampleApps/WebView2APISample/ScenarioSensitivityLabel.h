@@ -2,12 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "ComponentBase.h"
+#pragma once
+
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "ComponentBase.h"
 
 class AppWindow;
 struct ICoreWebView2ExperimentalSensitivityInfo;
@@ -50,3 +54,4 @@ private:
     // Helper methods
     HRESULT SetAllowlistOnProfile(std::vector<LPCWSTR> allowlist);
 };
+#endif

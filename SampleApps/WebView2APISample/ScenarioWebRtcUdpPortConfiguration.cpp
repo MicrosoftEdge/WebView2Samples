@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "CheckFailure.h"
 #include "TextInputDialog.h"
 
@@ -46,3 +47,4 @@ ScenarioWebRtcUdpPortConfiguration::~ScenarioWebRtcUdpPortConfiguration()
 {
     CHECK_FAILURE(m_webView->remove_ContentLoading(m_contentLoadingToken));
 }
+#endif

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "AppWindow.h"
 #include "CheckFailure.h"
 #include "ScenarioWindowControlsOverlay.h"
@@ -23,3 +24,4 @@ ScenarioWindowControlsOverlay::ScenarioWindowControlsOverlay(AppWindow* appWindo
 ScenarioWindowControlsOverlay::~ScenarioWindowControlsOverlay()
 {
 }
+#endif

@@ -74,6 +74,8 @@ namespace WebView2WpfBrowser
         public static RoutedCommand ClusterEnvironmentGetOptionsCommand = new RoutedCommand();
         public static RoutedCommand SetOriginFeaturesCommand = new RoutedCommand();
         public static RoutedCommand GetEffectiveFeaturesForOriginCommand = new RoutedCommand();
+        public static RoutedCommand DiagnosticMonitorCreateCommand = new RoutedCommand();
+        public static RoutedCommand DiagnosticMonitorClearCommand = new RoutedCommand();
         public static RoutedCommand NonClientRegionSupportCommand = new RoutedCommand();
         public static RoutedCommand NonClientRegionSupportEnabledCommand = new RoutedCommand();
         public static RoutedCommand ToggleMuteStateCommand = new RoutedCommand();
@@ -416,6 +418,7 @@ namespace WebView2WpfBrowser
 
         void CloseWebView(bool recreate = false)
         {
+            ClearDiagnosticMonitors(showNotification: false);
             shouldAttemptReinitOnBrowserExit = recreate;
             RemoveControlFromVisualTree(_webView2FrameworkElement);
             _iWebView2?.Dispose();
@@ -1884,6 +1887,192 @@ namespace WebView2WpfBrowser
 #else
             await Task.CompletedTask;
 #endif
+        }
+
+        // Track active diagnostic monitors so each monitor can be closed cleanly
+        // when cleared or when the WebView closes.
+        private readonly List<CoreWebView2DiagnosticMonitor> _diagnosticMonitors =
+            new List<CoreWebView2DiagnosticMonitor>();
+        private int _nextDiagnosticMonitorNumber = 1;
+        private int _diagnosticEventCounter = 0;
+
+        // Format single-line diagnostic JSON payloads across multiple indented lines
+        // so event details remain readable inside a modal notification dialog.
+        private static string FormatDiagnosticJson(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return string.Empty;
+            }
+
+            var pretty = new StringBuilder(json.Length + 64);
+            int indent = 0;
+            bool inString = false;
+            bool escaped = false;
+            foreach (char ch in json)
+            {
+                if (ch == '"' && !escaped)
+                {
+                    inString = !inString;
+                }
+                if (inString)
+                {
+                    pretty.Append(ch);
+                    escaped = !escaped && ch == '\\';
+                    continue;
+                }
+                escaped = false;
+                if (ch == '{' || ch == '[')
+                {
+                    pretty.Append(ch);
+                    pretty.AppendLine();
+                    indent += 2;
+                    pretty.Append(' ', indent);
+                }
+                else if (ch == '}' || ch == ']')
+                {
+                    pretty.AppendLine();
+                    indent = Math.Max(0, indent - 2);
+                    pretty.Append(' ', indent);
+                    pretty.Append(ch);
+                }
+                else if (ch == ',')
+                {
+                    pretty.Append(ch);
+                    pretty.AppendLine();
+                    pretty.Append(' ', indent);
+                }
+                else
+                {
+                    pretty.Append(ch);
+                }
+            }
+            return pretty.ToString();
+        }
+
+        // Collect a display name and optional JSON filter from the user so multiple
+        // monitors with distinct filters can be identified in event notifications.
+        void CreateDiagnosticMonitorWithDialog()
+        {
+            string defaultName = $"Diagnostic Monitor {_nextDiagnosticMonitorNumber}";
+            var nameDialog = new TextInputDialog(
+                title: "Create Diagnostic Monitor",
+                description: "Enter a name for the diagnostic monitor:",
+                defaultInput: defaultName)
+            {
+                Owner = this
+            };
+            if (nameDialog.ShowDialog() != true)
+            {
+                return;
+            }
+            string monitorName = string.IsNullOrWhiteSpace(nameDialog.Input.Text)
+                ? defaultName
+                : nameDialog.Input.Text.Trim();
+
+            var filterDialog = new TextInputDialog(
+                title: "Diagnostic Monitor Filter (NetworkRequest)",
+                description:
+                    "JSON filter for NetworkRequest events:\n" +
+                    "Keys: errorCode, statusCode, uriPattern, httpMethod\n" +
+                    "Example: {\"statusCode\":[404,500],\"httpMethod\":[\"GET\"]}\n" +
+                    "Match: OR within a field, AND across fields ({} = all).",
+                defaultInput: "{}")
+            {
+                Owner = this
+            };
+            if (filterDialog.ShowDialog() != true)
+            {
+                return;
+            }
+            string jsonFilter = string.IsNullOrWhiteSpace(filterDialog.Input.Text)
+                ? "{}"
+                : filterDialog.Input.Text.Trim();
+
+            CoreWebView2DiagnosticMonitor monitor = null;
+            try
+            {
+                // <CreateDiagnosticMonitor>
+                // Create the monitor on the environment, apply the NetworkRequest filter,
+                // and subscribe to DiagnosticReceived before storing the active monitor.
+                monitor = WebViewEnvironment.CreateDiagnosticMonitor();
+                monitor.SetDiagnosticFilter(
+                    CoreWebView2DiagnosticCategory.NetworkRequest,
+                    jsonFilter);
+
+                monitor.DiagnosticReceived += (sender, args) =>
+                {
+                    var sb = new StringBuilder();
+                    sb.AppendLine($"Event #{++_diagnosticEventCounter}");
+                    sb.AppendLine($"Category: {args.Category}  Scope: {args.Scope}  Timestamp (ms since UNIX epoch): {args.Timestamp}");
+                    sb.AppendLine();
+                    sb.AppendLine("Details:");
+                    sb.AppendLine(FormatDiagnosticJson(args.DetailsAsJson));
+
+                    // Defer the modal dialog until after the event callback returns to avoid
+                    // nested message-loop reentrancy inside the WebView2 COM event handler.
+                    string eventMessage = sb.ToString();
+                    System.Threading.SynchronizationContext.Current.Post((_) =>
+                    {
+                        if (!IsLoaded || !_diagnosticMonitors.Contains(monitor))
+                        {
+                            return;
+                        }
+                        MessageBox.Show(this, eventMessage, monitorName);
+                    }, null);
+                };
+                // </CreateDiagnosticMonitor>
+
+                // Record the configured monitor and notify the user that monitoring is active
+                // for matching network requests.
+                _diagnosticMonitors.Add(monitor);
+                _nextDiagnosticMonitorNumber++;
+
+                MessageBox.Show(
+                    this,
+                    $"Created \"{monitorName}\" with filter: {jsonFilter}",
+                    "Diagnostic Monitor");
+            }
+            catch (Exception exception)
+            {
+                monitor?.Close();
+                MessageBox.Show(
+                    this,
+                    "Diagnostic Monitor creation failed: " + exception.Message,
+                    "Diagnostic Monitor");
+            }
+        }
+
+        // Close all active monitors to unregister them from the diagnostic router
+        // and stop further diagnostic callbacks.
+        void ClearDiagnosticMonitors(bool showNotification)
+        {
+            int count = _diagnosticMonitors.Count;
+            foreach (var monitor in _diagnosticMonitors)
+            {
+                monitor.Close();
+            }
+            _diagnosticMonitors.Clear();
+            _nextDiagnosticMonitorNumber = 1;
+            _diagnosticEventCounter = 0;
+
+            if (showNotification)
+            {
+                string message = count > 0
+                    ? $"Cleared {count} monitor(s)."
+                    : "No active monitors to clear.";
+                MessageBox.Show(this, message, "Diagnostic Monitor");
+            }
+        }
+
+        void DiagnosticMonitorCreateExecuted(object target, ExecutedRoutedEventArgs e)
+        {
+            CreateDiagnosticMonitorWithDialog();
+        }
+
+        void DiagnosticMonitorClearExecuted(object target, ExecutedRoutedEventArgs e)
+        {
+            ClearDiagnosticMonitors(showNotification: true);
         }
 
         void NonClientRegionSupportCmdExecuted(object target, ExecutedRoutedEventArgs e)

@@ -16,7 +16,9 @@
 #include "AppWindow.h"
 #include "CheckFailure.h"
 #include "DpiUtil.h"
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "ScenarioClusterEnvironment.h"
+#endif
 
 HINSTANCE g_hInstance;
 int g_nCmdShow;
@@ -46,11 +48,13 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmd
     DWORD creationModeId = IDM_CREATION_MODE_WINDOWED;
     WebViewCreateOption opt;
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     // When launched with --clustername=..., this instance is a secondary host
     // process that should join an existing shared cluster environment instead
     // of creating a normal (private) environment.
     bool joinCluster = false;
     ClusterEnvironmentSpec clusterSpec;
+#endif
 
     if (lpCmdLine && lpCmdLine[0])
     {
@@ -102,6 +106,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmd
             {
                 userDataFolder = nextParam.substr(nextParam.find(L'=') + 1);
             }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
             else if (NEXT_PARAM_CONTAINS(L"clustername="))
             {
                 joinCluster = true;
@@ -160,6 +165,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmd
                         ? COREWEBVIEW2_CHANNEL_SEARCH_KIND_LEAST_STABLE
                         : COREWEBVIEW2_CHANNEL_SEARCH_KIND_MOST_STABLE;
             }
+#endif
             else if (NEXT_PARAM_CONTAINS(L"creationmode="))
             {
                 nextParam = nextParam.substr(nextParam.find(L'=') + 1);
@@ -191,6 +197,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmd
 
     DpiUtil::SetProcessDpiAwarenessContext(dpiAwarenessContext);
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     if (joinCluster)
     {
         // COM is required before calling into the loader; AppWindow (created in
@@ -200,6 +207,7 @@ wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLine, int nCmd
             clusterSpec, /*isMainWindow=*/true, /*parent=*/nullptr);
     }
     else
+#endif
     {
         new AppWindow(creationModeId, opt, initialUri, userDataFolder, true);
     }

@@ -89,12 +89,14 @@ struct SamplePrintSettings
     std::wstring FooterUri = L"";
 };
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 // Port range configuration
 struct PortRangeConfig
 {
     INT32 minPort = 0;
     INT32 maxPort = 0;
 };
+#endif
 
 class AppWindow
 {
@@ -180,10 +182,12 @@ public:
         return m_webviewOption;
     }
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     const PortRangeConfig& GetUdpPortRange() const
     {
         return m_udpPortRange;
     }
+#endif
 
 private:
     static PCWSTR GetWindowClass();
@@ -216,7 +220,9 @@ private:
     void UpdateCreationModeMenu();
     void ToggleAADSSO();
     bool ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS dataKinds);
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     bool ClearCustomDataPartition();
+#endif
     void UpdateAppTitle();
     void ToggleExclusiveUserDataFolderAccess();
     void ToggleCustomCrashReporting();
@@ -308,7 +314,9 @@ private:
 
     bool m_CustomCrashReportingEnabled = false;
     bool m_TrackingPreventionEnabled = true;
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     PortRangeConfig m_udpPortRange;
+#endif
 private:
     // Fullscreen related code
     RECT m_previousWindowRect;

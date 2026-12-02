@@ -6,6 +6,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "ComponentBase.h"
 #include <string>
 
@@ -15,3 +16,4 @@ public:
     ScenarioWindowControlsOverlay(AppWindow* appWindow);
     ~ScenarioWindowControlsOverlay() override;
 };
+#endif
