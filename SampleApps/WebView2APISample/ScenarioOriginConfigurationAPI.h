@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "stdafx.h"
+
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include <string>
 #include <vector>
 
@@ -31,3 +34,4 @@ private:
     AppWindow* const m_appWindow; // Non-owning, guaranteed non-null.
     wil::com_ptr<ICoreWebView2Profile> m_webviewProfile;
 };
+#endif

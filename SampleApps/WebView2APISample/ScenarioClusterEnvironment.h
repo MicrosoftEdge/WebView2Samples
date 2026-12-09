@@ -5,6 +5,7 @@
 #pragma once
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include <string>
 
 #include "AppWindow.h"
@@ -88,3 +89,4 @@ private:
 
     AppWindow* m_appWindow = nullptr;
 };
+#endif

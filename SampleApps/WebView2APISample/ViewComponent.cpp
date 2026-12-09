@@ -876,12 +876,112 @@ bool ViewComponent::OnPointerMessage(UINT message, WPARAM wParam, LPARAM lParam)
             m_webViewInputTransformMatrix._41 += m_webViewBounds.left;
             m_webViewInputTransformMatrix._42 += m_webViewBounds.top;
             wil::com_ptr<ICoreWebView2PointerInfo> pointer_info;
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
             wil::com_ptr<ICoreWebView2ExperimentalCompositionController4>
                 compositionControllerExperimental4 = m_compositionController.try_query<ICoreWebView2ExperimentalCompositionController4>();
             COREWEBVIEW2_MATRIX_4X4* webviewMatrix =
                 reinterpret_cast<COREWEBVIEW2_MATRIX_4X4*>(&m_webViewInputTransformMatrix);
             CHECK_FAILURE(compositionControllerExperimental4->CreateCoreWebView2PointerInfoFromPointerId(
                 pointerId, m_appWindow->GetMainWindow(), *webviewMatrix, &pointer_info));
+#else
+            // The pointer-ID helper is experimental. Stable SDKs require copying Win32
+            // pointer metadata and transforming its locations into WebView coordinates.
+            wil::com_ptr<ICoreWebView2Environment3> environment3;
+            CHECK_FAILURE(m_appWindow->GetWebViewEnvironment()->QueryInterface(
+                IID_PPV_ARGS(&environment3)));
+            CHECK_FAILURE(environment3->CreateCoreWebView2PointerInfo(&pointer_info));
+            POINTER_INFO info = {};
+            CHECK_FAILURE(
+                GetPointerInfo(pointerId, &info) ? S_OK : HRESULT_FROM_WIN32(GetLastError()));
+            D2D1::Matrix3x2F transform(
+                m_webViewInputTransformMatrix._11, m_webViewInputTransformMatrix._12,
+                m_webViewInputTransformMatrix._21, m_webViewInputTransformMatrix._22,
+                m_webViewInputTransformMatrix._41, m_webViewInputTransformMatrix._42);
+            CHECK_FAILURE(transform.Invert() ? S_OK : E_FAIL);
+            auto transformPoint = [this, &transform](POINT point)
+            {
+                CHECK_FAILURE(
+                    ScreenToClient(m_appWindow->GetMainWindow(), &point)
+                        ? S_OK
+                        : HRESULT_FROM_WIN32(GetLastError()));
+                auto result = transform.TransformPoint(
+                    D2D1::Point2F(static_cast<float>(point.x), static_cast<float>(point.y)));
+                return POINT{static_cast<LONG>(result.x), static_cast<LONG>(result.y)};
+            };
+            CHECK_FAILURE(pointer_info->put_PointerKind(info.pointerType));
+            CHECK_FAILURE(pointer_info->put_PointerId(info.pointerId));
+            CHECK_FAILURE(pointer_info->put_FrameId(info.frameId));
+            CHECK_FAILURE(pointer_info->put_PointerFlags(info.pointerFlags));
+            RECT deviceRect = {}, displayRect = {};
+            if (GetPointerDeviceRects(info.sourceDevice, &deviceRect, &displayRect))
+            {
+                CHECK_FAILURE(pointer_info->put_PointerDeviceRect(deviceRect));
+                CHECK_FAILURE(pointer_info->put_DisplayRect(displayRect));
+            }
+            CHECK_FAILURE(
+                pointer_info->put_PixelLocation(transformPoint(info.ptPixelLocation)));
+            // Match Controller::ConvertPointerInfoIntoICoreWebView2PointerInfo in
+            // edge_embedded_browser/client/win/current/controller.cc: the runtime factory
+            // applies ScreenToClient and the inverse pixel-space transform even to HIMETRIC
+            // fields. Preserve that behavior rather than introducing a unit conversion.
+            CHECK_FAILURE(
+                pointer_info->put_HimetricLocation(transformPoint(info.ptHimetricLocation)));
+            CHECK_FAILURE(
+                pointer_info->put_PixelLocationRaw(transformPoint(info.ptPixelLocationRaw)));
+            CHECK_FAILURE(pointer_info->put_HimetricLocationRaw(
+                transformPoint(info.ptHimetricLocationRaw)));
+            CHECK_FAILURE(pointer_info->put_Time(info.dwTime));
+            CHECK_FAILURE(pointer_info->put_HistoryCount(info.historyCount));
+            CHECK_FAILURE(pointer_info->put_InputData(info.InputData));
+            CHECK_FAILURE(pointer_info->put_KeyStates(info.dwKeyStates));
+            CHECK_FAILURE(pointer_info->put_PerformanceCount(info.PerformanceCount));
+            CHECK_FAILURE(pointer_info->put_ButtonChangeKind(info.ButtonChangeType));
+            if (info.pointerType == PT_PEN)
+            {
+                POINTER_PEN_INFO pen = {};
+                CHECK_FAILURE(
+                    GetPointerPenInfo(pointerId, &pen) ? S_OK
+                                                       : HRESULT_FROM_WIN32(GetLastError()));
+                CHECK_FAILURE(pointer_info->put_PenFlags(pen.penFlags));
+                CHECK_FAILURE(pointer_info->put_PenMask(pen.penMask));
+                CHECK_FAILURE(pointer_info->put_PenPressure(pen.pressure));
+                CHECK_FAILURE(pointer_info->put_PenRotation(pen.rotation));
+                CHECK_FAILURE(pointer_info->put_PenTiltX(pen.tiltX));
+                CHECK_FAILURE(pointer_info->put_PenTiltY(pen.tiltY));
+            }
+            else if (info.pointerType == PT_TOUCH)
+            {
+                POINTER_TOUCH_INFO touch = {};
+                CHECK_FAILURE(
+                    GetPointerTouchInfo(pointerId, &touch)
+                        ? S_OK
+                        : HRESULT_FROM_WIN32(GetLastError()));
+                auto transformRect = [&transformPoint](RECT rect)
+                {
+                    POINT corners[] = {
+                        transformPoint({rect.left, rect.top}),
+                        transformPoint({rect.right, rect.top}),
+                        transformPoint({rect.left, rect.bottom}),
+                        transformPoint({rect.right, rect.bottom})};
+                    RECT result = {corners[0].x, corners[0].y, corners[0].x, corners[0].y};
+                    for (auto corner : corners)
+                    {
+                        result.left = (std::min)(result.left, corner.x);
+                        result.top = (std::min)(result.top, corner.y);
+                        result.right = (std::max)(result.right, corner.x);
+                        result.bottom = (std::max)(result.bottom, corner.y);
+                    }
+                    return result;
+                };
+                CHECK_FAILURE(pointer_info->put_TouchFlags(touch.touchFlags));
+                CHECK_FAILURE(pointer_info->put_TouchMask(touch.touchMask));
+                CHECK_FAILURE(pointer_info->put_TouchContact(transformRect(touch.rcContact)));
+                CHECK_FAILURE(
+                    pointer_info->put_TouchContactRaw(transformRect(touch.rcContactRaw)));
+                CHECK_FAILURE(pointer_info->put_TouchOrientation(touch.orientation));
+                CHECK_FAILURE(pointer_info->put_TouchPressure(touch.pressure));
+            }
+#endif
             CHECK_FAILURE(m_compositionController->SendPointerInput(
                 static_cast<COREWEBVIEW2_POINTER_EVENT_KIND>(message), pointer_info.get()));
         }

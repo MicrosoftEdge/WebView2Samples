@@ -57,6 +57,8 @@ found in the LICENSE file.
         <CommandBinding Command="{x:Static local:MainWindow.SetOriginFeaturesCommand}" Executed="SetOriginFeaturesCmdExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
         <CommandBinding Command="{x:Static local:MainWindow.GetEffectiveFeaturesForOriginCommand}" Executed="GetEffectiveFeaturesForOriginCmdExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
 <!-- #endif -->
+        <CommandBinding Command="{x:Static local:MainWindow.DiagnosticMonitorCreateCommand}" Executed="DiagnosticMonitorCreateExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
+        <CommandBinding Command="{x:Static local:MainWindow.DiagnosticMonitorClearCommand}" Executed="DiagnosticMonitorClearExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
         <CommandBinding Command="{x:Static local:MainWindow.PdfToolbarSaveCommand}" Executed="PdfToolbarSaveCmdExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
         <CommandBinding Command="{x:Static local:MainWindow.SmartScreenEnabledCommand}" Executed="SmartScreenEnabledExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
         <CommandBinding Command="{x:Static local:MainWindow.AuthenticationCommand}" Executed="AuthenticationCmdExecuted" CanExecute="CoreWebView2RequiringCmdsCanExecute"/>
@@ -313,6 +315,10 @@ found in the LICENSE file.
                     <MenuItem Header="Toggle Highlight All" Command="{x:Static local:MainWindow.ToggleShouldHighlightAllMatchesCommand}"/>
                     <MenuItem Header="Toggle Match Word" Command="{x:Static local:MainWindow.ToggleShouldMatchWordCommand}"/>
                     <MenuItem Header="Toggle Default Find Dialog" Command="{x:Static local:MainWindow.ToggleSuppressDefaultFindDialogCommand}"/>
+                </MenuItem>
+                <MenuItem Header="Diagnostic Monitor">
+                    <MenuItem Header="Create Monitor with Filter..." Command="{x:Static local:MainWindow.DiagnosticMonitorCreateCommand}"/>
+                    <MenuItem Header="Clear All Monitors" Command="{x:Static local:MainWindow.DiagnosticMonitorClearCommand}"/>
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="_Audio">

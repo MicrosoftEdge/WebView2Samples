@@ -31,7 +31,6 @@
 #include "ScenarioAddHostObject.h"
 #include "ScenarioAuthentication.h"
 #include "ScenarioClientCertificateRequested.h"
-#include "ScenarioClusterEnvironment.h"
 #include "ScenarioCookieManagement.h"
 #include "ScenarioCustomDownloadExperience.h"
 #include "ScenarioCustomScheme.h"
@@ -50,7 +49,6 @@
 #include "ScenarioNavigateWithWebResourceRequest.h"
 #include "ScenarioNonClientRegionSupport.h"
 #include "ScenarioNotificationReceived.h"
-#include "ScenarioOriginConfigurationAPI.h"
 #include "ScenarioPermissionManagement.h"
 #include "ScenarioServiceWorkerManager.h"
 #include "ScenarioServiceWorkerPostMessage.h"
@@ -58,21 +56,25 @@
 #include "ScenarioSharedWorkerManager.h"
 #include "ScenarioSaveAs.h"
 #include "ScenarioScreenCapture.h"
-#include "ScenarioSensitivityLabel.h"
 #include "ScenarioServiceWorkerWRR.h"
 #include "ScenarioSharedBuffer.h"
 #include "ScenarioSharedWorkerWRR.h"
-#include "ScenarioThrottlingControl.h"
 #include "ScenarioVirtualHostMappingForPopUpWindow.h"
 #include "ScenarioVirtualHostMappingForSW.h"
 #include "ScenarioWebMessage.h"
-#include "ScenarioWebRtcUdpPortConfiguration.h"
 #include "ScenarioWebViewEventMonitor.h"
-#include "ScenarioWindowControlsOverlay.h"
 #include "ScriptComponent.h"
 #include "SettingsComponent.h"
 #include "TextInputDialog.h"
 #include "ViewComponent.h"
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
+#include "ScenarioClusterEnvironment.h"
+#include "ScenarioOriginConfigurationAPI.h"
+#include "ScenarioSensitivityLabel.h"
+#include "ScenarioThrottlingControl.h"
+#include "ScenarioWebRtcUdpPortConfiguration.h"
+#include "ScenarioWindowControlsOverlay.h"
+#endif
 using namespace Microsoft::WRL;
 static constexpr size_t s_maxLoadString = 100;
 static constexpr UINT s_runAsyncWindowMessage = WM_APP;
@@ -537,11 +539,13 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         NewComponent<ScenarioWebMessage>(this);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_WEBRTC_UDP_PORT_CONFIGURATION:
     {
         NewComponent<ScenarioWebRtcUdpPortConfiguration>(this);
         return true;
     }
+#endif
     case IDM_SCENARIO_ADD_HOST_OBJECT:
     {
         NewComponent<ScenarioAddHostObject>(this);
@@ -650,6 +654,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         NewComponent<ScenarioCustomScheme>(this);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_CLUSTER_ENVIRONMENT:
     {
         NewComponent<ScenarioClusterEnvironment>(
@@ -662,6 +667,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
             this, ScenarioClusterEnvironment::Mode::GetOptions);
         return true;
     }
+#endif
     case IDM_SCENARIO_CUSTOM_SCHEME_NAVIGATE:
     {
         NewComponent<ScenarioCustomSchemeNavigate>(this);
@@ -697,6 +703,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         NewComponent<ScenarioNotificationReceived>(this);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_PIRM_SET_ALLOWLIST:
     {
         auto sensitivityLabelComponent = GetOrCreateComponent<ScenarioSensitivityLabel>();
@@ -721,6 +728,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         sensitivityLabelComponent->ToggleEventListener();
         return true;
     }
+#endif
     case IDM_SCENARIO_TESTING_FOCUS:
     {
         WCHAR testingFocusPath[] = L"ScenarioTestingFocus.html";
@@ -778,21 +786,25 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         NewComponent<ScenarioNonClientRegionSupport>(this);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_WINDOW_CONTROLS_OVERLAY:
     {
         NewComponent<ScenarioWindowControlsOverlay>(this);
         return true;
     }
+#endif
     case IDM_SCENARIO_ACCELERATOR_KEY_PRESSED:
     {
         NewComponent<ScenarioAcceleratorKeyPressed>(this);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_THROTTLING_CONTROL:
     {
         NewComponent<ScenarioThrottlingControl>(this);
         return true;
     }
+#endif
     case IDM_SCENARIO_SERVICE_WORKER_REGISTRATION_REQUESTED:
     {
         if (!GetComponent<ScenarioServiceWorkerManager>())
@@ -871,6 +883,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         component->ToggleServiceWorkerJsApiSetting();
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_SET_ORIGIN_FEATURES:
     {
         auto* const trustedOriginComponent =
@@ -885,6 +898,7 @@ bool AppWindow::ExecuteWebViewCommands(WPARAM wParam, LPARAM lParam)
         trustedOriginComponent->GetOriginFeatures();
         return true;
     }
+#endif
     case IDM_SCENARIO_SCREEN_CAPTURE:
     {
         NewComponent<ScenarioScreenCapture>(this);
@@ -955,6 +969,7 @@ bool AppWindow::ExecuteAppCommands(WPARAM wParam, LPARAM lParam)
             MB_OK);
         return true;
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_UPDATE_RUNTIME:
     {
         if (!m_webViewEnvironment)
@@ -994,6 +1009,7 @@ bool AppWindow::ExecuteAppCommands(WPARAM wParam, LPARAM lParam)
         //! [UpdateRuntime]
         return true;
     }
+#endif
     case IDM_EXIT:
         CloseAppWindow();
         return true;
@@ -1075,10 +1091,12 @@ bool AppWindow::ExecuteAppCommands(WPARAM wParam, LPARAM lParam)
     {
         return ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_PROFILE);
     }
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     case IDM_SCENARIO_CLEAR_CUSTOM_DATA_PARTITION:
     {
         return ClearCustomDataPartition();
     }
+#endif
     }
     return false;
 }
@@ -1108,6 +1126,7 @@ bool AppWindow::ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS dataKinds)
 }
 //! [ClearBrowsingData]
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 //! [ClearCustomDataPartition]
 bool AppWindow::ClearCustomDataPartition()
 {
@@ -1163,6 +1182,7 @@ bool AppWindow::ClearCustomDataPartition()
     return true;
 }
 //! [ClearCustomDataPartition]
+#endif
 
 // Prompt the user for a new language string
 void AppWindow::ChangeLanguage()
@@ -1867,10 +1887,11 @@ void AppWindow::InitializeWebView()
     // Page Interaction Restriction Manager requires msPageInteractionManagerWebview2 to be
     // enabled from the args, as by default it's disabled in the browser. If you want to
     // test these scenarios, this flag should be enabled.
-    args.append(
-        L"--enable-features=ThirdPartyStoragePartitioning,PartitionedCookies,"
-        L"msPageInteractionManagerWebview2");
-    auto options = Microsoft::WRL::Make<CoreWebView2ExperimentalEnvironmentOptions>();
+    args.append(L"--enable-features=ThirdPartyStoragePartitioning,PartitionedCookies");
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
+    args.append(L",msPageInteractionManagerWebview2");
+#endif
+    auto options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
     options->put_AdditionalBrowserArguments(args.c_str());
     CHECK_FAILURE(
         options->put_AllowSingleSignOnUsingOSPrimaryAccount(m_AADSSOEnabled ? TRUE : FALSE));
@@ -1926,6 +1947,7 @@ void AppWindow::InitializeWebView()
         CHECK_FAILURE(options8->put_ScrollBarStyle(style));
     }
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     Microsoft::WRL::ComPtr<ICoreWebView2ExperimentalEnvironmentOptions> optionsExperimental;
     if (options.As(&optionsExperimental) == S_OK)
     {
@@ -1943,6 +1965,7 @@ void AppWindow::InitializeWebView()
             COREWEBVIEW2_TRANSPORT_PROTOCOL_KIND_UDP, &m_udpPortRange.minPort,
             &m_udpPortRange.maxPort));
     }
+#endif
 
     HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(
         subFolder, m_userDataFolder.c_str(), options.Get(),
@@ -2197,6 +2220,7 @@ HRESULT AppWindow::OnCreateCoreWebView2ControllerCompleted(
             SetAppIcon(inPrivate);
         }
         //! [CoreWebView2Profile]
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
         //! [WindowControlsOverlay]
         if (m_webviewOption.useWco)
         {
@@ -2211,6 +2235,7 @@ HRESULT AppWindow::OnCreateCoreWebView2ControllerCompleted(
             }
         }
         //! [WindowControlsOverlay]
+#endif
         // Create components. These will be deleted when the WebView is closed.
         NewComponent<FileComponent>(this);
         NewComponent<ProcessComponent>(this);
@@ -2543,6 +2568,7 @@ void AppWindow::RegisterEventHandlers()
         nullptr));
     //! [NewBrowserVersionAvailable]
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     //! [RestartRequested]
     // After the environment is successfully created,
     // register a handler for
@@ -2602,6 +2628,7 @@ void AppWindow::RegisterEventHandlers()
             .Get(),
         nullptr));
     //! [RestartRequested]
+#endif
 
     //! [ProfileDeleted]
     auto webView2_13 = m_webView.try_query<ICoreWebView2_13>();

@@ -6,6 +6,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "AppWindow.h"
 #include "ComponentBase.h"
 
@@ -46,3 +47,4 @@ private:
     void HideWebView();
     void ShowWebView();
 };
+#endif

@@ -29,12 +29,12 @@ private:
     struct MonitorEntry
     {
         std::wstring name;
-        wil::com_ptr<ICoreWebView2ExperimentalDiagnosticMonitor> monitor;
+        wil::com_ptr<ICoreWebView2DiagnosticMonitor> monitor;
         EventRegistrationToken token = {};
     };
 
     AppWindow* m_appWindow = nullptr;
-    wil::com_ptr<ICoreWebView2ExperimentalEnvironment16> m_environment16;
+    wil::com_ptr<ICoreWebView2Environment16> m_environment16;
 
     std::vector<MonitorEntry> m_monitors;
     int m_nextMonitorId = 1;

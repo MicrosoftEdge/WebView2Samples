@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include "ScenarioThrottlingControl.h"
 
 #include "CheckFailure.h"
@@ -289,3 +290,4 @@ ScenarioThrottlingControl::~ScenarioThrottlingControl()
         m_monitorAppWindow = nullptr;
     }
 }
+#endif

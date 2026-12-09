@@ -42,19 +42,25 @@ public:
     void SetUserAgent(const std::wstring& userAgent);
     void EnableCustomClientCertificateSelection();
     void ToggleCustomServerCertificateSupport();
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     void SetCustomDataPartitionId();
+#endif
 
     void SetTrackingPreventionLevel(COREWEBVIEW2_TRACKING_PREVENTION_LEVEL value);
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     void SetEnhancedSecurityModeState(COREWEBVIEW2_ENHANCED_SECURITY_MODE_STATE value);
+#endif
 
     ~SettingsComponent() override;
 
 private:
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
     bool TryShowSpellCheckContextMenu(
         wil::com_ptr<ICoreWebView2ContextMenuRequestedEventArgs> args,
         wil::com_ptr<ICoreWebView2ContextMenuItemCollection> items,
         wil::com_ptr<ICoreWebView2ContextMenuTarget> target);
+#endif
     INT32 ShowCustomContextMenu(
         HMENU hPopupMenu, wil::com_ptr<ICoreWebView2ContextMenuRequestedEventArgs> args);
 

@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 
+#ifdef USE_WEBVIEW2_EXPERIMENTAL
 #include <string>
 #include <vector>
 
@@ -204,3 +205,4 @@ void ScenarioOriginConfigurationAPI::SetOriginFeatures()
         }
     }
 }
+#endif
